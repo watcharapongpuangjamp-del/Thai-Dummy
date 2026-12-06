@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Thai Dummy",
+  "description": "Online multiplayer Thai Dummy card game with real-time rooms, chat, chips, VIP, and leaderboards.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

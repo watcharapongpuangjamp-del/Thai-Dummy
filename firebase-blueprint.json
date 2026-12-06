@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "User": {
+      "path": "/users/{userId}",
+      "properties": {
+        "uid": "string",
+        "displayName": "string",
+        "email": "string",
+        "photoUrl": "string",
+        "chips": "number",
+        "vipLevel": "number",
+        "createdAt": "timestamp"
+      }
+    },
+    "Room": {
+      "path": "/rooms/{roomId}",
+      "properties": {
+        "roomId": "string",
+        "name": "string",
+        "hostId": "string",
+        "status": "string",
+        "players": "array",
+        "potChips": "number"
+      }
+    }
+  }
+}
