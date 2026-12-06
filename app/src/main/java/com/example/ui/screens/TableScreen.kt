@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,14 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,6 +36,7 @@ import com.example.ui.theme.CasinoGreen
 import com.example.ui.theme.CasinoGreenDark
 import com.example.ui.theme.GoldPrimary
 import com.example.viewmodel.GameViewModel
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +49,19 @@ fun TableScreen(viewModel: GameViewModel, onBack: () -> Unit) {
   var showAiHint by remember { mutableStateOf(false) }
   var chatInput by remember { mutableStateOf("") }
   var selectedCardId by remember { mutableStateOf<String?>(null) }
+  var isMyTurn by remember { mutableStateOf(true) }
+  var timeLeft by remember { mutableStateOf(30) }
+
+  // Turn Timer countdown effect
+  LaunchedEffect(isMyTurn) {
+    timeLeft = 30
+    while (timeLeft > 0) {
+      delay(1000L)
+      timeLeft--
+    }
+    // Auto toggle turn or timeout warning
+    isMyTurn = !isMyTurn
+  }
 
   val sampleHand = remember {
     listOf(
@@ -89,93 +103,145 @@ fun TableScreen(viewModel: GameViewModel, onBack: () -> Unit) {
       modifier = Modifier
         .fillMaxSize()
         .padding(paddingValues)
-        .background(
-          Brush.radialGradient(
-            colors = listOf(CasinoGreen, CasinoGreenDark, Color(0xFF020D04)),
-            radius = 1200f
-          )
-        )
+        .background(Color(0xFF2A1508)) // Real wood table outer border frame
+        .padding(16.dp)
     ) {
-      Column(
+      // Realistic Casino Table Felt Surface with Wood Rim
+      Box(
         modifier = Modifier
           .fillMaxSize()
-          .padding(16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.CenterHorizontally
+          .shadow(16.dp, RoundedCornerShape(32.dp))
+          .background(
+            Brush.radialGradient(
+              colors = listOf(Color(0xFF145A32), Color(0xFF0B4619), Color(0xFF062A0E)),
+              radius = 1000f
+            ),
+            RoundedCornerShape(32.dp)
+          )
+          .border(6.dp, Color(0xFF4E342E), RoundedCornerShape(32.dp)) // Polished wood rim
+          .border(2.dp, GoldPrimary.copy(alpha = 0.6f), RoundedCornerShape(32.dp)),
+        contentAlignment = Alignment.Center
       ) {
-        // Opponents Section
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-          OpponentAvatar(name = "AI Bot Pro", chips = 8500L, isTurn = false)
-          OpponentAvatar(name = "ThaiMaster", chips = 15400L, isTurn = true)
-        }
-
-        // Center Table (Deck & Discard Pile with Glowing Gold Border)
-        Box(
+        Column(
           modifier = Modifier
-            .size(width = 240.dp, height = 130.dp)
-            .shadow(12.dp, RoundedCornerShape(24.dp))
-            .background(Color(0xFF0D3319), RoundedCornerShape(24.dp))
-            .border(2.dp, GoldPrimary.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
-          contentAlignment = Alignment.Center
+            .fillMaxSize()
+            .padding(20.dp),
+          verticalArrangement = Arrangement.SpaceBetween,
+          horizontalAlignment = Alignment.CenterHorizontally
         ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-              CardView(card = Card(suit = Suit.SPADES, rank = Rank.QUEEN, isFaceUp = false), isSelected = false) {}
-              Spacer(modifier = Modifier.height(4.dp))
-              Text("Deck (38)", fontSize = 10.sp, color = GoldPrimary, fontWeight = FontWeight.Bold)
+          // Top Section: Opponent & Turn Indicator
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              OpponentAvatar(name = "AI Bot Pro", chips = 8500L, isTurn = !isMyTurn)
+              
+              // Turn Timer & Banner
+              Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0x99000000),
+                border = BorderStroke(1.dp, if (isMyTurn) Color(0xFF00E676) else GoldPrimary)
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                  Box(
+                    modifier = Modifier
+                      .size(12.dp)
+                      .background(if (isMyTurn) Color(0xFF00E676) else Color(0xFFFF9800), CircleShape)
+                  )
+                  Text(
+                    text = if (isMyTurn) "🟢 Your Turn ($timeLeft s)" else "⏳ AI Bot's Turn ($timeLeft s)",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                  )
+                }
+              }
+
+              OpponentAvatar(name = "ThaiMaster", chips = 15400L, isTurn = false)
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-              CardView(card = Card(suit = Suit.DIAMONDS, rank = Rank.JACK, isFaceUp = true), isSelected = false) {}
-              Spacer(modifier = Modifier.height(4.dp))
-              Text("Discard Pile", fontSize = 10.sp, color = GoldPrimary, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(4.dp))
+            LinearProgressIndicator(
+              progress = { timeLeft / 30f },
+              modifier = Modifier.width(160.dp).height(4.dp),
+              color = if (isMyTurn) Color(0xFF00E676) else GoldPrimary,
+              trackColor = Color.DarkGray
+            )
+          }
+
+          // Center Table (Deck & Discard Pile with Casino Inlay)
+          Box(
+            modifier = Modifier
+              .size(width = 260.dp, height = 140.dp)
+              .shadow(12.dp, RoundedCornerShape(28.dp))
+              .background(Color(0xFF0D3319).copy(alpha = 0.9f), RoundedCornerShape(28.dp))
+              .border(2.dp, GoldPrimary, RoundedCornerShape(28.dp)),
+            contentAlignment = Alignment.Center
+          ) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(28.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CardView(card = Card(suit = Suit.SPADES, rank = Rank.QUEEN, isFaceUp = false), isSelected = false) {}
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("Deck (38)", fontSize = 11.sp, color = GoldPrimary, fontWeight = FontWeight.Bold)
+              }
+              Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CardView(card = Card(suit = Suit.DIAMONDS, rank = Rank.JACK, isFaceUp = true), isSelected = false) {}
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("Discard Pile", fontSize = 11.sp, color = GoldPrimary, fontWeight = FontWeight.Bold)
+              }
             }
           }
-        }
 
-        // My Hand Section & Controls
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(bottom = 12.dp)
-          ) {
-            Button(
-              onClick = { /* Draw action */ },
-              colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black),
-              shape = RoundedCornerShape(10.dp)
+          // My Hand Section & Controls
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+              modifier = Modifier.padding(bottom = 12.dp)
             ) {
-              Text("จั่ว (Draw)", fontWeight = FontWeight.Bold)
+              Button(
+                onClick = { isMyTurn = !isMyTurn },
+                enabled = isMyTurn,
+                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black),
+                shape = RoundedCornerShape(12.dp)
+              ) {
+                Text("จั่ว (Draw)", fontWeight = FontWeight.Bold)
+              }
+              Button(
+                onClick = { isMyTurn = !isMyTurn },
+                enabled = isMyTurn,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White),
+                shape = RoundedCornerShape(12.dp)
+              ) {
+                Text("ทิ้ง (Discard)", fontWeight = FontWeight.Bold)
+              }
+              Button(
+                onClick = { /* Knock */ },
+                enabled = isMyTurn,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676), contentColor = Color.Black),
+                shape = RoundedCornerShape(12.dp)
+              ) {
+                Text("น็อค (Knock)", fontWeight = FontWeight.Bold)
+              }
             }
-            Button(
-              onClick = { /* Discard action */ },
-              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F), contentColor = Color.White),
-              shape = RoundedCornerShape(10.dp)
-            ) {
-              Text("ทิ้ง (Discard)", fontWeight = FontWeight.Bold)
-            }
-            Button(
-              onClick = { /* Knock action */ },
-              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E676), contentColor = Color.Black),
-              shape = RoundedCornerShape(10.dp)
-            ) {
-              Text("น็อค (Knock)", fontWeight = FontWeight.Bold)
-            }
-          }
 
-          // Player Hand Cards with Smooth Lift Animation
-          LazyRow(
-            horizontalArrangement = Arrangement.spacedBy((-16).dp),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-          ) {
-            items(sampleHand) { card ->
-              val isSelected = selectedCardId == card.id
-              CardView(card = card, isSelected = isSelected) {
-                selectedCardId = if (isSelected) null else card.id
+            // Player Hand Cards
+            LazyRow(
+              horizontalArrangement = Arrangement.spacedBy((-16).dp),
+              modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+            ) {
+              items(sampleHand) { card ->
+                val isSelected = selectedCardId == card.id
+                CardView(card = card, isSelected = isSelected) {
+                  selectedCardId = if (isSelected) null else card.id
+                }
               }
             }
           }
@@ -325,7 +391,7 @@ fun OpponentAvatar(name: String, chips: Long, isTurn: Boolean) {
         .size(60.dp)
         .border(
           width = if (isTurn) 3.dp else 1.dp,
-          color = if (isTurn) GoldPrimary else Color.Transparent,
+          color = if (isTurn) Color(0xFF00E676) else Color.Transparent,
           shape = CircleShape
         )
         .padding(4.dp)
