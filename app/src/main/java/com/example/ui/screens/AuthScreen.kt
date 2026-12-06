@@ -91,6 +91,21 @@ fun AuthScreen(viewModel: GameViewModel) {
             fontWeight = FontWeight.Bold
           )
         }
+        Spacer(modifier = Modifier.height(16.dp))
+        OutlinedButton(
+          onClick = { viewModel.loginAsGuest() },
+          colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldPrimary),
+          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+        ) {
+          Text(
+            text = "Play as Guest (Quick Start)",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
+          )
+        }
       }
     }
   }

@@ -107,10 +107,16 @@ fun LobbyScreen(viewModel: GameViewModel, onEnterRoom: (GameRoom) -> Unit) {
   ) { paddingValues ->
     Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
       when (selectedTab) {
-        0 -> RoomListSection(rooms, onJoin = { room ->
-          viewModel.joinRoom(room)
-          onEnterRoom(room)
-        })
+        0 -> RoomListSection(
+          rooms = rooms,
+          onJoin = { room ->
+            viewModel.joinRoom(room)
+            onEnterRoom(room)
+          },
+          onStartAi = {
+            viewModel.startAiGame()
+          }
+        )
         1 -> LeaderboardScreen(viewModel)
         2 -> ShopScreen(viewModel)
         3 -> StatsScreen(viewModel)
@@ -149,37 +155,52 @@ fun LobbyScreen(viewModel: GameViewModel, onEnterRoom: (GameRoom) -> Unit) {
 }
 
 @Composable
-fun RoomListSection(rooms: List<GameRoom>, onJoin: (GameRoom) -> Unit) {
-  if (rooms.isEmpty()) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-      Text("No active rooms. Tap + to create one!", color = Color.Gray)
-    }
-  } else {
-    LazyColumn(
-      contentPadding = PaddingValues(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp)
+fun RoomListSection(rooms: List<GameRoom>, onJoin: (GameRoom) -> Unit, onStartAi: () -> Unit) {
+  Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    Button(
+      onClick = onStartAi,
+      colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black),
+      modifier = Modifier.fillMaxWidth().height(50.dp)
     ) {
-      items(rooms) { room ->
-        Card(
-          shape = RoundedCornerShape(12.dp),
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-          modifier = Modifier.fillMaxWidth().clickable { onJoin(room) }
-        ) {
-          Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+      Icon(Icons.Default.SmartToy, contentDescription = "AI Bot", modifier = Modifier.size(24.dp))
+      Spacer(modifier = Modifier.width(8.dp))
+      Text("Play vs AI Bot (Practice Mode)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Text("Online Multi-Player Rooms", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+    Spacer(modifier = Modifier.height(8.dp))
+
+    if (rooms.isEmpty()) {
+      Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+        Text("No active rooms. Tap + to create one!", color = Color.Gray)
+      }
+    } else {
+      LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.weight(1f)
+      ) {
+        items(rooms) { room ->
+          Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            modifier = Modifier.fillMaxWidth().clickable { onJoin(room) }
           ) {
-            Column {
-              Text(text = room.name, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(text = "Players: ${room.players.size}/4 | Pot: ${room.potChips} chips", fontSize = 14.sp, color = Color.Gray)
-            }
-            Button(
-              onClick = { onJoin(room) },
-              colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black)
+            Row(
+              modifier = Modifier.padding(16.dp).fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
             ) {
-              Text("Join")
+              Column {
+                Text(text = room.name, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = "Players: ${room.players.size}/4 | Pot: ${room.potChips} chips", fontSize = 14.sp, color = Color.Gray)
+              }
+              Button(
+                onClick = { onJoin(room) },
+                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black)
+              ) {
+                Text("Join")
+              }
             }
           }
         }

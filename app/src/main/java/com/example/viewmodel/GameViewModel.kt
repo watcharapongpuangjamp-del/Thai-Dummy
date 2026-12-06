@@ -62,9 +62,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       val result = authRepository.signInWithGoogle(credentialManager, webClientId)
       result.onSuccess { profile ->
         _userProfile.value = profile
+      }.onFailure {
+        // Fallback to guest mode automatically if google sign-in fails or no credentials available
+        loginAsGuest()
       }
       _isLoading.value = false
     }
+  }
+
+  fun loginAsGuest() {
+    val guestId = "guest_" + System.currentTimeMillis()
+    _userProfile.value = UserProfile(
+      uid = guestId,
+      displayName = "Guest_${guestId.takeLast(4)}",
+      email = "guest@thaidummi.local",
+      chips = 10000L,
+      vipLevel = 1,
+      createdAt = System.currentTimeMillis()
+    )
   }
 
   fun loadRooms() {
@@ -120,6 +135,42 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         .catch { _messages.value = emptyList() }
         .collect { list -> _messages.value = list }
     }
+  }
+
+  fun startAiGame() {
+    val profile = _userProfile.value ?: UserProfile(uid = "guest_ai", displayName = "Player")
+    val deck = com.example.engine.DummyGameEngine.createStandardDeck()
+    val playerHand = deck.take(7)
+    val botHand = deck.drop(7).take(7)
+    val remainingDeck = deck.drop(14)
+    val discard = listOf(deck[14])
+
+    val playerState = com.example.model.PlayerState(
+      playerId = profile.uid,
+      displayName = profile.displayName,
+      photoUrl = profile.photoUrl,
+      handCards = playerHand,
+      isMyTurn = true
+    )
+    val botState = com.example.model.PlayerState(
+      playerId = "bot_ai",
+      displayName = "AI Bot Pro",
+      handCards = botHand,
+      isMyTurn = false
+    )
+
+    val aiRoom = GameRoom(
+      roomId = "ai_room_${System.currentTimeMillis()}",
+      name = "AI Practice Match",
+      hostId = profile.uid,
+      status = "PLAYING",
+      players = listOf(playerState, botState),
+      deck = remainingDeck,
+      discardPile = discard,
+      currentTurnPlayerId = profile.uid,
+      potChips = 2000L
+    )
+    _currentRoom.value = aiRoom
   }
 
   fun sendMessage(text: String) {
