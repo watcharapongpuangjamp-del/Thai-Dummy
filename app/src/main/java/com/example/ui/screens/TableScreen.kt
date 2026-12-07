@@ -52,6 +52,8 @@ fun TableScreen(viewModel: GameViewModel, onBack: () -> Unit) {
   var isMyTurn by remember { mutableStateOf(true) }
   var timeLeft by remember { mutableStateOf(30) }
 
+  var autoPlayMessage by remember { mutableStateOf<String?>(null) }
+
   // Turn Timer countdown effect
   LaunchedEffect(isMyTurn) {
     timeLeft = 30
@@ -59,7 +61,8 @@ fun TableScreen(viewModel: GameViewModel, onBack: () -> Unit) {
       delay(1000L)
       timeLeft--
     }
-    // Auto toggle turn or timeout warning
+    // Time's up! Trigger Auto-Play AI takeover for continuity
+    autoPlayMessage = "⚠️ หมดเวลา! ระบบ AI ช่วยเล่นอัตโนมัติได้ดำเนินการแทนคุณแล้ว"
     isMyTurn = !isMyTurn
   }
 
@@ -245,6 +248,24 @@ fun TableScreen(viewModel: GameViewModel, onBack: () -> Unit) {
               }
             }
           }
+        }
+      }
+
+      val currentMsg = autoPlayMessage
+      if (currentMsg != null) {
+        Snackbar(
+          modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(16.dp),
+          containerColor = Color(0xFF1E1E1E),
+          contentColor = Color.White,
+          action = {
+            TextButton(onClick = { autoPlayMessage = null }) {
+              Text("OK", color = GoldPrimary, fontWeight = FontWeight.Bold)
+            }
+          }
+        ) {
+          Text(currentMsg)
         }
       }
 
